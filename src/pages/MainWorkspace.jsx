@@ -10,6 +10,7 @@ export default function MainWorkspace() {
   const {
     chatHistory,
     addChatMessage,
+    setModelState,
   } = useProject();
 
   // --- Local states for viewport controls & UI feedbacks ---
@@ -47,7 +48,15 @@ export default function MainWorkspace() {
       ...prev,
       [controlId]: !prev[controlId],
     }));
+
+    if (controlId === 'hideRoof') {
+      setModelState((prev) => ({
+        ...prev,
+        roofVisible: !prev.roofVisible,
+      }));
+    }
   };
+
 
   const handleMicClick = () => {
     setIsRecording((prev) => !prev);

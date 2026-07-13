@@ -1,14 +1,19 @@
 import React from 'react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import { useProject } from '../context/ProjectContext';
 
 export default function ModelViewerPlaceholder({
   controls,
   activeControls,
   onControlToggle,
 }) {
+  const { modelState } = useProject();
+
   return (
-    <div className="flex-1 bg-slate-100 relative flex items-center justify-center overflow-hidden">
-      {/* 3D Grid Mock Overlay */}
-      <div className="absolute inset-0 opacity-15 pointer-events-none" 
+    <div className="flex-1 bg-slate-100 relative flex items-center justify-center overflow-hidden h-[calc(100vh-73px)]">
+      {/* 3D Grid Mock Overlay behind 3D Canvas */}
+      <div className="absolute inset-0 opacity-10 pointer-events-none z-0" 
            style={{ 
              backgroundImage: 'radial-gradient(#1E3A8A 1px, transparent 1px), linear-gradient(to right, #cbd5e1 1px, transparent 1px), linear-gradient(to bottom, #cbd5e1 1px, transparent 1px)',
              backgroundSize: '40px 40px, 20px 20px, 20px 20px',
@@ -16,8 +21,36 @@ export default function ModelViewerPlaceholder({
            }} 
       />
 
+      {/* Real React Three Fiber Canvas */}
+      <div className="absolute inset-0 z-10 w-full h-full">
+        <Canvas camera={{ position: [5, 5, 5], fov: 45 }}>
+          <ambientLight intensity={0.6} />
+          <directionalLight position={[10, 12, 8]} intensity={1.2} />
+          
+          {/* Roof representation - hidden if roofVisible is false */}
+          {modelState.roofVisible !== false && (
+            <mesh position={[0, 1.25, 0]}>
+              <coneGeometry args={[1.6, 1, 4]} />
+              <meshStandardMaterial color="#B91C1C" flatShading />
+            </mesh>
+          )}
+          
+          {/* Main House Wall Box */}
+          <mesh position={[0, 0, 0]}>
+            <boxGeometry args={[2, 1.5, 2]} />
+            <meshStandardMaterial color={modelState.wallColor || '#cbd5e1'} roughness={0.4} />
+          </mesh>
+
+          {/* Ground Grid Helper */}
+          <gridHelper args={[20, 20, '#1E3A8A', '#cbd5e1']} position={[0, -0.75, 0]} />
+          
+          {/* Orbit Controls to rotate view */}
+          <OrbitControls makeDefault enableDamping dampingFactor={0.05} />
+        </Canvas>
+      </div>
+
       {/* Axis Gizmo Top-Right */}
-      <div className="absolute top-6 right-6 bg-white/90 px-3 py-2 rounded-lg border border-slate-200 shadow-sm flex items-center space-x-3 text-[10px] font-mono text-slate-500">
+      <div className="absolute top-6 right-6 bg-white/90 px-3 py-2 rounded-lg border border-slate-200 shadow-sm flex items-center space-x-3 text-[10px] font-mono text-slate-500 z-20">
         <div className="flex items-center space-x-1">
           <span className="w-2 h-2 rounded-full bg-red-500" />
           <span>X: 14.2m</span>
@@ -33,23 +66,9 @@ export default function ModelViewerPlaceholder({
       </div>
 
       {/* Camera / FOV Indicator Top-Left */}
-      <div className="absolute top-6 left-6 bg-white/90 px-4 py-2 rounded-lg border border-slate-200 shadow-sm">
+      <div className="absolute top-6 left-6 bg-white/90 px-4 py-2 rounded-lg border border-slate-200 shadow-sm z-20">
         <span className="text-xs font-bold text-slate-600 uppercase tracking-widest block">Perspective View</span>
         <span className="text-[10px] text-slate-400 font-mono">FOV: 45° | FPS: 60</span>
-      </div>
-
-      {/* Visual Placeholder Content representing 3D blueprints */}
-      <div className="flex flex-col items-center justify-center text-center p-8 select-none z-10">
-        <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-md mb-4 text-[#1E3A8A] border border-slate-200">
-          {/* House Icon */}
-          <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-        </div>
-        <h3 className="text-lg font-bold text-[#1E3A8A]">Interactive 3D Canvas Area</h3>
-        <p className="text-xs text-slate-500 mt-2 max-w-xs leading-relaxed font-medium">
-          Rendering real-time CAD assets. Drag to rotate model. Scroll to zoom.
-        </p>
       </div>
 
       {/* Floating Control Bar at Bottom - Pill-shaped (white bg, shadow, rounded-full) */}
