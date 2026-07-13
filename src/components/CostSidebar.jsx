@@ -1,6 +1,10 @@
 import React from 'react';
+import { useProject } from '../context/ProjectContext';
 
-export default function CostSidebar({ materials, totalCost, budgetStatus, udaAlert }) {
+export default function CostSidebar() {
+  const { materials, totalCost, budgetLimit, udaAlert } = useProject();
+  const budgetStatus = totalCost <= budgetLimit ? 'Within Budget' : 'Over Budget';
+
   // Format currency helper
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-US', {
@@ -8,6 +12,7 @@ export default function CostSidebar({ materials, totalCost, budgetStatus, udaAle
       currency: 'USD',
     }).format(value);
   };
+
 
   return (
     <aside className="w-1/4 min-w-[280px] bg-white border-r border-gray-200 p-6 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">

@@ -1,13 +1,13 @@
 import React, { useRef, useEffect } from 'react';
+import { useProject } from '../context/ProjectContext';
 
 export default function AIChatbot({
-  chatHistory,
   inputText,
   setInputText,
-  onSendMessage,
   onMicClick,
   isRecording,
 }) {
+  const { chatHistory, addChatMessage } = useProject();
   const chatEndRef = useRef(null);
 
   // Auto scroll to bottom
@@ -18,10 +18,11 @@ export default function AIChatbot({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (inputText.trim()) {
-      onSendMessage(inputText);
+      addChatMessage(inputText, 'user');
       setInputText('');
     }
   };
+
 
   return (
     <aside className="w-80 min-w-[320px] bg-white border-l border-gray-200 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">

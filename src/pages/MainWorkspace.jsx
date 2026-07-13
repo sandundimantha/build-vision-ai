@@ -8,16 +8,9 @@ import { useProject } from '../context/ProjectContext';
 export default function MainWorkspace() {
   // --- Global State consumed from ProjectContext ---
   const {
-    materials,
-    totalCost,
-    budgetLimit,
-    udaAlert,
-    messages,
+    chatHistory,
     addChatMessage,
   } = useProject();
-
-  const budgetStatus = totalCost <= budgetLimit ? 'Within Budget' : 'Over Budget';
-
 
   // --- Local states for viewport controls & UI feedbacks ---
   const [floatingControls] = useState([
@@ -54,10 +47,6 @@ export default function MainWorkspace() {
       ...prev,
       [controlId]: !prev[controlId],
     }));
-  };
-
-  const handleSendMessage = (text) => {
-    addChatMessage(text, 'user');
   };
 
   const handleMicClick = () => {
@@ -102,13 +91,7 @@ export default function MainWorkspace() {
       {/* Main Workspace Grid Container */}
       <main className="flex flex-1 overflow-hidden">
         {/* Cost Sidebar (Left - w-1/4) */}
-        <CostSidebar
-          materials={materials}
-          totalCost={totalCost}
-          budgetStatus={budgetStatus}
-          udaAlert={udaAlert}
-        />
-
+        <CostSidebar />
 
         {/* 3D Model Viewer Placeholder (Center) */}
         <ModelViewerPlaceholder
@@ -119,14 +102,13 @@ export default function MainWorkspace() {
 
         {/* AI Chatbot Sidebar (Right - w-80) */}
         <AIChatbot
-          chatHistory={messages}
           inputText={inputText}
           setInputText={setInputText}
-          onSendMessage={handleSendMessage}
           onMicClick={handleMicClick}
           isRecording={isRecording}
         />
       </main>
+
 
       {/* Modern Feedback Toast Notification */}
       {toast && (

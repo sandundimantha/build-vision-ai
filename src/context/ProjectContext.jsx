@@ -1,11 +1,15 @@
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useState, useContext, useEffect } from 'react';
 
 const ProjectContext = createContext();
 
 export function ProjectProvider({ children }) {
-  // --- Global States ---
-  const [budgetLimit, setBudgetLimit] = useState(100000); // Ex: $100,000 Budget Limit
-  
+  // --- Global State Variables ---
+  const [chatHistory, setChatHistory] = useState([
+    { id: 1, sender: 'ai', text: 'Hello! I am your AI Build Architect assistant. I can help analyze costs, design structural alterations, or simulate site options. What are we planning today?', timestamp: '07:00 PM' },
+    { id: 2, sender: 'user', text: "Let's check the current layout's live cost.", timestamp: '07:01 PM' },
+    { id: 3, sender: 'ai', text: 'Updated! Live cost estimation is active. Current projection is $46,100.75. Note that seismic reinforcement regulations are flagged.', timestamp: '07:02 PM' }
+  ]);
+
   const [materials, setMaterials] = useState([
     { id: 1, name: 'Structural Steel Column (W10x33)', price: 12450.00, quantity: 12, unit: 'pcs' },
     { id: 2, name: 'Reinforced Concrete (Grade C30/37)', price: 8900.50, quantity: 75, unit: 'm³' },
@@ -14,18 +18,26 @@ export function ProjectProvider({ children }) {
     { id: 5, name: 'Insulation Foam Boards', price: 1950.25, quantity: 80, unit: 'pcs' },
   ]);
 
-  const [messages, setMessages] = useState([
-    { id: 1, sender: 'ai', text: 'Hello! I am your AI Build Architect assistant. I can help analyze costs, design structural alterations, or simulate site options. What are we planning today?', timestamp: '07:00 PM' },
-    { id: 2, sender: 'user', text: "Let's check the current layout's live cost.", timestamp: '07:01 PM' },
-    { id: 3, sender: 'ai', text: 'Updated! Live cost estimation is active. Current projection is $46,100.75. Note that seismic reinforcement regulations are flagged.', timestamp: '07:02 PM' }
-  ]);
+  const [totalCost, setTotalCost] = useState(0);
 
+  const [modelState, setModelState] = useState({
+    wallColor: '#cbd5e1',
+    roofVisible: true,
+    topView: false,
+    arMode: false,
+  });
+
+  const [budgetLimit, setBudgetLimit] = useState(100000); // $100,000 budget limit
+  
   const [udaAlert, setUdaAlert] = useState({
     message: 'Seismic coefficient threshold exceeded in zone 4. Structural integrity requires increasing reinforcement steel ratio.'
   });
 
-  // --- Dynamic Value Calculations ---
-  const totalCost = materials.reduce((acc, curr) => acc + curr.price * (curr.quantity || 1) / (curr.quantity || 1), 0); // Sum of prices
+  // --- Sync totalCost whenever materials change ---
+  useEffect(() => {
+    const calculated = materials.reduce((acc, curr) => acc + curr.price, 0);
+    setTotalCost(calculated);
+  }, [materials]);
 
   // --- Actions ---
   const addMaterial = (newMaterial) => {
@@ -43,7 +55,7 @@ export function ProjectProvider({ children }) {
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
-    setMessages((prev) => [...prev, newMsg]);
+    setChatHistory((prev) => [...prev, newMsg]);
 
     // Simple automatic AI responder logic inside context
     if (sender === 'user') {
@@ -54,7 +66,7 @@ export function ProjectProvider({ children }) {
           text: `Context Engine Response: Processed instructions for "${text}". The database and cost matrices have been synchronized successfully.`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
-        setMessages((prev) => [...prev, aiMsg]);
+        setChatHistory((prev) => [...prev, aiMsg]);
       }, 1000);
     }
   };
@@ -62,11 +74,16 @@ export function ProjectProvider({ children }) {
   return (
     <ProjectContext.Provider
       value={{
+        chatHistory,
         materials,
-        budgetLimit,
         totalCost,
-        messages,
+        modelState,
+        budgetLimit,
         udaAlert,
+        setChatHistory,
+        setMaterials,
+        setTotalCost,
+        setModelState,
         setBudgetLimit,
         addMaterial,
         removeMaterial,
