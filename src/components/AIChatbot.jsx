@@ -9,11 +9,52 @@ export default function AIChatbot({
 }) {
   const { chatHistory, addChatMessage } = useProject();
   const chatEndRef = useRef(null);
+  const recognitionRef = useRef(null);
 
   // Auto scroll to bottom
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory]);
+
+  const handleMicToggle = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Speech Recognition is not supported in this browser. Please use Google Chrome.");
+      return;
+    }
+
+    if (isRecording) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        onMicClick(true);
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInputText(transcript);
+      };
+
+      recognition.onerror = (event) => {
+        console.error("Speech Recognition Error:", event.error);
+        onMicClick(false);
+      };
+
+      recognition.onend = () => {
+        onMicClick(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -22,6 +63,7 @@ export default function AIChatbot({
       setInputText('');
     }
   };
+
 
 
   return (
@@ -91,7 +133,7 @@ export default function AIChatbot({
           {/* Voice Command Mic Button - Circular, glowing Coral Red */}
           <button
             type="button"
-            onClick={onMicClick}
+            onClick={handleMicToggle}
             className={`w-9 h-9 rounded-full cursor-pointer transition-all duration-200 shadow-lg shadow-red-500/10 flex items-center justify-center shrink-0 ${
               isRecording
                 ? 'bg-red-700 text-white animate-pulse ring-4 ring-red-200'

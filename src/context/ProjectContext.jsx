@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { generateResponse } from '../utils/geminiApi';
 
 const ProjectContext = createContext();
 
@@ -55,21 +56,28 @@ export function ProjectProvider({ children }) {
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
-    setChatHistory((prev) => [...prev, newMsg]);
 
-    // Simple automatic AI responder logic inside context
-    if (sender === 'user') {
-      setTimeout(() => {
-        const aiMsg = {
-          id: Date.now() + 1,
-          sender: 'ai',
-          text: `Context Engine Response: Processed instructions for "${text}". The database and cost matrices have been synchronized successfully.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
-        setChatHistory((prev) => [...prev, aiMsg]);
-      }, 1000);
-    }
+    setChatHistory((prev) => {
+      const updated = [...prev, newMsg];
+      
+      if (sender === 'user') {
+        generateResponse(text, updated).then((aiText) => {
+          const aiMsg = {
+            id: Date.now() + 1,
+            sender: 'ai',
+            text: aiText,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          };
+          setChatHistory((current) => [...current, aiMsg]);
+        }).catch((err) => {
+          console.error("API error response simulation fallback", err);
+        });
+      }
+
+      return updated;
+    });
   };
+
 
   return (
     <ProjectContext.Provider
