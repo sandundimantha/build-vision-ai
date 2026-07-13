@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { jsPDF } from 'jspdf';
 import Header from '../components/Header';
 import CostSidebar from '../components/CostSidebar';
 import ModelViewerPlaceholder from '../components/ModelViewerPlaceholder';
@@ -12,6 +13,9 @@ export default function MainWorkspace() {
     addChatMessage,
     setModelState,
     savePlanToSupabase,
+    totalCost,
+    materials,
+    warnings,
   } = useProject();
 
   // --- Local states for viewport controls & UI feedbacks ---
@@ -56,6 +60,20 @@ export default function MainWorkspace() {
         roofVisible: !prev.roofVisible,
       }));
     }
+
+    if (controlId === 'topView') {
+      setModelState((prev) => ({
+        ...prev,
+        topView: !prev.topView,
+      }));
+    }
+
+    if (controlId === 'arMode') {
+      setModelState((prev) => ({
+        ...prev,
+        arMode: !prev.arMode,
+      }));
+    }
   };
 
   const handleMicClick = () => {
@@ -77,6 +95,98 @@ export default function MainWorkspace() {
     }
   };
 
+  const handleExportBOQ = () => {
+    try {
+      showToast('Generating BOQ PDF...', 'info');
+      const doc = new jsPDF();
+
+      // Header Banner
+      doc.setFillColor(30, 58, 138); // Deep Blue (#1E3A8A)
+      doc.rect(0, 0, 210, 40, 'F');
+
+      // Title Text
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.text('BILL OF QUANTITIES (BOQ)', 15, 25);
+      
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text('AI Build Architect - Generated Estimate Report', 15, 33);
+
+      // Section: Summary
+      doc.setTextColor(33, 41, 54);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('Project Cost Summary', 15, 55);
+
+      doc.setDrawColor(226, 232, 240);
+      doc.line(15, 58, 195, 58);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.text(`Total Estimated Budget: $${totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 15, 66);
+      doc.text(`Date of Generation: ${new Date().toLocaleDateString()}`, 15, 72);
+
+      // Section: Materials Table Header
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('Material Breakdown & Costs', 15, 88);
+      doc.line(15, 91, 195, 91);
+
+      // Table Draw
+      let startY = 100;
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Material Name', 15, startY);
+      doc.text('Quantity', 120, startY);
+      doc.text('Price (USD)', 160, startY);
+      doc.line(15, startY + 2, 195, startY + 2);
+
+      startY += 8;
+      doc.setFont('helvetica', 'normal');
+      materials.forEach((item) => {
+        if (startY > 270) {
+          doc.addPage();
+          startY = 20;
+        }
+        doc.text(item.name, 15, startY);
+        doc.text(`${item.quantity} ${item.unit}`, 120, startY);
+        doc.text(`$${item.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}`, 160, startY);
+        startY += 8;
+      });
+
+      // Section: Warnings / Compliance (if any)
+      if (warnings && warnings.length > 0) {
+        if (startY > 230) {
+          doc.addPage();
+          startY = 20;
+        }
+        startY += 10;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(185, 28, 28); // Coral Red / Dark Red
+        doc.text('UDA Compliance & Structural Alerts', 15, startY);
+        doc.setDrawColor(254, 202, 202);
+        doc.line(15, startY + 3, 195, startY + 3);
+
+        startY += 10;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        warnings.forEach((warn) => {
+          doc.text(`* ${warn.message}`, 15, startY, { maxWidth: 180 });
+          startY += 12;
+        });
+      }
+
+      // Save document
+      doc.save(`BOQ_Report_${Date.now()}.pdf`);
+      showToast('PDF downloaded successfully!', 'success');
+    } catch (e) {
+      console.error(e);
+      showToast('Failed to export BOQ report.', 'error');
+    }
+  };
 
   const handleUndo = () => {
     showToast('Undo action triggered', 'info');
@@ -99,6 +209,7 @@ export default function MainWorkspace() {
       {/* Header */}
       <Header
         onSavePlan={handleSavePlan}
+        onExportBOQ={handleExportBOQ}
         onUndo={handleUndo}
         onRedo={handleRedo}
       />
@@ -123,7 +234,6 @@ export default function MainWorkspace() {
           isRecording={isRecording}
         />
       </main>
-
 
       {/* Modern Feedback Toast Notification */}
       {toast && (
@@ -153,4 +263,3 @@ export default function MainWorkspace() {
     </div>
   );
 }
-
