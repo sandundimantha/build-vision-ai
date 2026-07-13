@@ -1,5 +1,6 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useProject } from '../context/ProjectContext';
+import { processUserCommand } from '../utils/geminiApi';
 
 export default function AIChatbot({
   inputText,
@@ -7,14 +8,15 @@ export default function AIChatbot({
   onMicClick,
   isRecording,
 }) {
-  const { chatHistory, addChatMessage } = useProject();
+  const { chatHistory, setChatHistory, setModelState } = useProject();
+  const [isLoading, setIsLoading] = useState(false);
   const chatEndRef = useRef(null);
   const recognitionRef = useRef(null);
 
   // Auto scroll to bottom
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatHistory]);
+  }, [chatHistory, isLoading]);
 
   const handleMicToggle = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -56,13 +58,51 @@ export default function AIChatbot({
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (inputText.trim()) {
-      addChatMessage(inputText, 'user');
-      setInputText('');
+    const textToSend = inputText.trim();
+    if (!textToSend) return;
+
+    // Create user message object
+    const userMsg = {
+      id: Date.now(),
+      sender: 'user',
+      text: textToSend,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    // Update chat history locally first
+    setChatHistory((prev) => [...prev, userMsg]);
+    setInputText('');
+    setIsLoading(true);
+
+    try {
+      const response = await processUserCommand(textToSend);
+      
+      const aiMsg = {
+        id: Date.now() + 1,
+        sender: 'ai',
+        text: response.reply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      // Add AI reply to chatHistory
+      setChatHistory((prev) => [...prev, aiMsg]);
+
+      // Apply mutation to modelState
+      if (response.mutation && response.mutation.target === 'wall' && response.mutation.color) {
+        setModelState((prevModel) => ({
+          ...prevModel,
+          wallColor: response.mutation.color,
+        }));
+      }
+    } catch (err) {
+      console.error("Failed to generate AI response in Chatbot", err);
+    } finally {
+      setIsLoading(false);
     }
   };
+
 
 
 
@@ -115,8 +155,21 @@ export default function AIChatbot({
             </div>
           );
         })}
+        {isLoading && (
+
+
+
+          <div className="flex flex-col items-start">
+            <div className="bg-gray-100 text-gray-400 rounded-2xl rounded-tl-none px-4 py-2.5 text-xs shadow-sm flex items-center space-x-1">
+              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+            </div>
+          </div>
+        )}
         <div ref={chatEndRef} />
       </div>
+
 
       {/* Input Form Area with focus rings */}
       <div className="p-4 bg-white border-t border-gray-200">
