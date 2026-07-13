@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function CostSidebar({ materials, totalCost, udaAlert }) {
+export default function CostSidebar({ materials, totalCost, budgetStatus, udaAlert }) {
   // Format currency helper
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-US', {
@@ -10,7 +10,7 @@ export default function CostSidebar({ materials, totalCost, udaAlert }) {
   };
 
   return (
-    <aside className="w-1/4 min-w-[280px] bg-[#FAF9F6] border-r border-gray-200 p-6 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">
+    <aside className="w-1/4 min-w-[280px] bg-white border-r border-gray-200 p-6 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">
       {/* Upper Section */}
       <div className="flex-1 overflow-y-auto pr-1">
         {/* Title */}
@@ -21,10 +21,17 @@ export default function CostSidebar({ materials, totalCost, udaAlert }) {
           <span>Live Cost Estimation</span>
         </h2>
 
-        {/* Total Cost Display Card */}
-        <div className="bg-white rounded-xl p-5 border border-gray-100 shadow-sm mb-6 flex flex-col justify-center">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Est. Budget</span>
-          <span className="text-3xl font-extrabold text-[#1E3A8A] mt-1">
+        {/* Total Cost Display Card - Highlighted Blue Box */}
+        <div className="bg-blue-50 rounded-xl p-5 border border-blue-200 shadow-sm mb-6 flex flex-col justify-center">
+          <div className="flex justify-between items-center">
+            <span className="text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">Total Est. Budget</span>
+            {budgetStatus && (
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+                {budgetStatus}
+              </span>
+            )}
+          </div>
+          <span className="text-3xl font-extrabold text-[#1E3A8A] mt-1.5">
             {formatCurrency(totalCost)}
           </span>
         </div>
@@ -35,7 +42,7 @@ export default function CostSidebar({ materials, totalCost, udaAlert }) {
           {materials.map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-100 hover:border-[#1E3A8A]/20 transition-all duration-200"
+              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100 hover:border-[#1E3A8A]/20 transition-all duration-200"
             >
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-gray-700">{item.name}</span>
@@ -49,9 +56,9 @@ export default function CostSidebar({ materials, totalCost, udaAlert }) {
         </div>
       </div>
 
-      {/* Warning Box at bottom */}
+      {/* Warning Box at bottom - Coral Red (bg-red-50, border-red-500) */}
       {udaAlert && (
-        <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start space-x-3 animate-pulse">
+        <div className="mt-6 p-4 bg-red-50 border border-red-500 rounded-xl flex items-start space-x-3">
           <svg className="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>

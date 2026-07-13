@@ -10,10 +10,14 @@ export default function MainWorkspace() {
   const {
     materials,
     totalCost,
+    budgetLimit,
     udaAlert,
     messages,
     addChatMessage,
   } = useProject();
+
+  const budgetStatus = totalCost <= budgetLimit ? 'Within Budget' : 'Over Budget';
+
 
   // --- Local states for viewport controls & UI feedbacks ---
   const [floatingControls] = useState([
@@ -101,8 +105,10 @@ export default function MainWorkspace() {
         <CostSidebar
           materials={materials}
           totalCost={totalCost}
+          budgetStatus={budgetStatus}
           udaAlert={udaAlert}
         />
+
 
         {/* 3D Model Viewer Placeholder (Center) */}
         <ModelViewerPlaceholder
