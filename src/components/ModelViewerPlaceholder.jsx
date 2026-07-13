@@ -6,18 +6,18 @@ export default function ModelViewerPlaceholder({
   onControlToggle,
 }) {
   return (
-    <div className="flex-1 relative bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center h-[calc(100vh-73px)] overflow-hidden">
+    <div className="flex-1 bg-slate-100 relative flex items-center justify-center overflow-hidden">
       {/* 3D Grid Mock Overlay */}
-      <div className="absolute inset-0 opacity-20 pointer-events-none" 
+      <div className="absolute inset-0 opacity-15 pointer-events-none" 
            style={{ 
-             backgroundImage: 'radial-gradient(#1E3A8A 1px, transparent 1px), linear-gradient(to right, #e5e7eb 1px, transparent 1px), linear-gradient(to bottom, #e5e7eb 1px, transparent 1px)',
+             backgroundImage: 'radial-gradient(#1E3A8A 1px, transparent 1px), linear-gradient(to right, #cbd5e1 1px, transparent 1px), linear-gradient(to bottom, #cbd5e1 1px, transparent 1px)',
              backgroundSize: '40px 40px, 20px 20px, 20px 20px',
              backgroundPosition: 'center'
            }} 
       />
 
       {/* Axis Gizmo Top-Right */}
-      <div className="absolute top-6 right-6 bg-white/80 backdrop-blur-md px-3 py-2 rounded-lg border border-gray-200/50 shadow-sm flex items-center space-x-3 text-[10px] font-mono text-gray-500">
+      <div className="absolute top-6 right-6 bg-white/90 px-3 py-2 rounded-lg border border-slate-200 shadow-sm flex items-center space-x-3 text-[10px] font-mono text-slate-500">
         <div className="flex items-center space-x-1">
           <span className="w-2 h-2 rounded-full bg-red-500" />
           <span>X: 14.2m</span>
@@ -33,36 +33,37 @@ export default function ModelViewerPlaceholder({
       </div>
 
       {/* Camera / FOV Indicator Top-Left */}
-      <div className="absolute top-6 left-6 bg-white/80 backdrop-blur-md px-4 py-2 rounded-lg border border-gray-200/50 shadow-sm">
-        <span className="text-xs font-bold text-gray-600 uppercase tracking-widest block">Perspective View</span>
-        <span className="text-[10px] text-gray-400 font-mono">FOV: 45° | FPS: 60</span>
+      <div className="absolute top-6 left-6 bg-white/90 px-4 py-2 rounded-lg border border-slate-200 shadow-sm">
+        <span className="text-xs font-bold text-slate-600 uppercase tracking-widest block">Perspective View</span>
+        <span className="text-[10px] text-slate-400 font-mono">FOV: 45° | FPS: 60</span>
       </div>
 
       {/* Visual Placeholder Content representing 3D blueprints */}
-      <div className="flex flex-col items-center justify-center text-center p-8 bg-white/40 backdrop-blur-sm rounded-2xl border border-white/50 max-w-md shadow-lg select-none">
-        <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-md mb-4 text-[#1E3A8A] border border-gray-100">
-          <svg className="w-10 h-10 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5" />
+      <div className="flex flex-col items-center justify-center text-center p-8 select-none z-10">
+        <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-md mb-4 text-[#1E3A8A] border border-slate-200">
+          {/* House Icon */}
+          <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
           </svg>
         </div>
-        <h3 className="text-base font-bold text-[#1E3A8A]">3D Canvas Canvas Viewport</h3>
-        <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+        <h3 className="text-lg font-bold text-[#1E3A8A]">Interactive 3D Canvas Area</h3>
+        <p className="text-xs text-slate-500 mt-2 max-w-xs leading-relaxed font-medium">
           Rendering real-time CAD assets. Drag to rotate model. Scroll to zoom.
         </p>
       </div>
 
-      {/* Floating Control Bar at Bottom */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-white/90 backdrop-blur-md px-4 py-3 rounded-2xl border border-gray-200/50 shadow-2xl flex items-center space-x-3">
+      {/* Floating Control Bar at Bottom - Pill-shaped (white bg, shadow, rounded-full) */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-white px-3 py-2 rounded-full shadow-2xl border border-slate-100 flex items-center space-x-2 z-20">
         {controls.map((control) => {
           const isActive = activeControls[control.id];
           return (
             <button
               key={control.id}
               onClick={() => onControlToggle(control.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer flex items-center space-x-2 ${
+              className={`px-5 py-2.5 rounded-full text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer flex items-center space-x-2 hover:scale-105 active:scale-95 ${
                 isActive
                   ? 'bg-[#1E3A8A] text-white shadow-md shadow-blue-900/10'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  : 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-[#1E3A8A]'
               }`}
             >
               {control.icon && (
