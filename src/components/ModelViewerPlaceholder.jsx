@@ -1,38 +1,14 @@
-import React, { useRef, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import React, { Suspense } from 'react';
+import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Color } from 'three';
 import { useProject } from '../context/ProjectContext';
-
-// Animated house walls component with smooth color interpolation (lerping)
-function AnimatedHouseWall({ color }) {
-  const materialRef = useRef();
-  
-  // Cache the ThreeJS Color object to avoid garbage collection overhead
-  const targetColor = useMemo(() => new Color(color || '#cbd5e1'), [color]);
-
-  useFrame(() => {
-    if (materialRef.current) {
-      // Smoothly interpolate the current material color towards target color
-      materialRef.current.color.lerp(targetColor, 0.08); // 0.08 transition speed
-    }
-  });
-
-  return (
-    <mesh position={[0, 0, 0]}>
-      <boxGeometry args={[2, 1.5, 2]} />
-      <meshStandardMaterial ref={materialRef} roughness={0.4} />
-    </mesh>
-  );
-}
+import HouseModel from './HouseModel';
 
 export default function ModelViewerPlaceholder({
   controls,
   activeControls,
   onControlToggle,
 }) {
-  const { modelState } = useProject();
-
   return (
     <div className="flex-1 bg-slate-100 relative flex items-center justify-center overflow-hidden h-[calc(100vh-73px)]">
       {/* 3D Grid Mock Overlay behind 3D Canvas */}
@@ -50,16 +26,10 @@ export default function ModelViewerPlaceholder({
           <ambientLight intensity={0.6} />
           <directionalLight position={[10, 12, 8]} intensity={1.2} />
           
-          {/* Roof representation - hidden if roofVisible is false */}
-          {modelState.roofVisible !== false && (
-            <mesh position={[0, 1.25, 0]}>
-              <coneGeometry args={[1.6, 1, 4]} />
-              <meshStandardMaterial color="#B91C1C" flatShading />
-            </mesh>
-          )}
-          
-          {/* Main House Wall Box with smooth color animation */}
-          <AnimatedHouseWall color={modelState.wallColor} />
+          {/* Loaded 3D House Model inside Suspense */}
+          <Suspense fallback={null}>
+            <HouseModel />
+          </Suspense>
 
           {/* Ground Grid Helper */}
           <gridHelper args={[20, 20, '#1E3A8A', '#cbd5e1']} position={[0, -0.75, 0]} />
