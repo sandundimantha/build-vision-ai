@@ -17,6 +17,20 @@ export async function processUserCommand(userText) {
         let color = null;
         let reply = `I received: "${userText}". Configure VITE_GEMINI_API_KEY to test real-time AI controls.`;
 
+        if (text.includes("premium") && (text.includes("roof") || text.includes("tile"))) {
+          resolve({
+            reply: "Upgraded the roof type to Premium Clay Tile. The bill of quantities and live cost estimation have been updated. / වහලයේ වර්ගය වාරික මැටි ටයිල් දක්වා වැඩි දියුණු කර ඇත.",
+            mutation: { target: "roof", type: "premium" }
+          });
+          return;
+        } else if (text.includes("standard") && (text.includes("roof") || text.includes("shingle"))) {
+          resolve({
+            reply: "Reverting the roof type to Standard Shingle. / වහලයේ වර්ගය සම්මත ෂින්ගල් වහලයක් දක්වා වෙනස් කරන ලදී.",
+            mutation: { target: "roof", type: "standard" }
+          });
+          return;
+        }
+
         if (text.includes("blue")) {
           color = "#1E3A8A";
           reply = "Sure! I have updated the wall color to Royal Blue. / මම බිත්ති වල පාට රාජකීය නිල් පැහැයට වෙනස් කළා.";
@@ -33,6 +47,7 @@ export async function processUserCommand(userText) {
           color = "#F59E0B";
           reply = "Brightening the layout with warm yellow walls. / බිත්ති උණුසුම් කහ පැහැයට සකසන ලදී.";
         }
+
 
         resolve({
           reply,

@@ -90,12 +90,20 @@ export default function AIChatbot({
       setChatHistory((prev) => [...prev, aiMsg]);
 
       // Apply mutation to modelState
-      if (response.mutation && response.mutation.target === 'wall' && response.mutation.color) {
-        setModelState((prevModel) => ({
-          ...prevModel,
-          wallColor: response.mutation.color,
-        }));
+      if (response.mutation) {
+        if (response.mutation.target === 'wall' && response.mutation.color) {
+          setModelState((prevModel) => ({
+            ...prevModel,
+            wallColor: response.mutation.color,
+          }));
+        } else if (response.mutation.target === 'roof' && response.mutation.type) {
+          setModelState((prevModel) => ({
+            ...prevModel,
+            roofType: response.mutation.type,
+          }));
+        }
       }
+
     } catch (err) {
       console.error("Failed to generate AI response in Chatbot", err);
     } finally {

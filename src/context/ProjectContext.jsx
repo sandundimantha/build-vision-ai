@@ -3,6 +3,19 @@ import { processUserCommand } from '../utils/geminiApi';
 
 const ProjectContext = createContext();
 
+// Pricing Dictionary for dynamic cost calculation
+const PRICING_DICTIONARY = {
+  'Structural Steel Column (W10x33)': 12450.00,
+  'Reinforced Concrete (Grade C30/37)': 8900.50,
+  'Double-Glazed Curtain Wall': 18600.00,
+  'Timber Ceiling Panels': 4200.00,
+  'Insulation Foam Boards': 1950.25,
+  'Standard Shingle Roof': 15000.00,
+  'Premium Clay Tile Roof': 35000.00,
+  'Standard Bricks': 180000.00,
+  'Premium Tiles': 250000.00
+};
+
 export function ProjectProvider({ children }) {
   // --- Global State Variables ---
   const [chatHistory, setChatHistory] = useState([
@@ -24,6 +37,7 @@ export function ProjectProvider({ children }) {
   const [modelState, setModelState] = useState({
     wallColor: '#cbd5e1',
     roofVisible: true,
+    roofType: 'standard', // 'standard' or 'premium'
     topView: false,
     arMode: false,
   });
@@ -34,13 +48,55 @@ export function ProjectProvider({ children }) {
     message: 'Seismic coefficient threshold exceeded in zone 4. Structural integrity requires increasing reinforcement steel ratio.'
   });
 
-  // --- Sync totalCost whenever materials change ---
-  useEffect(() => {
-    const calculated = materials.reduce((acc, curr) => acc + curr.price, 0);
-    setTotalCost(calculated);
-  }, [materials]);
-
   // --- Actions ---
+  const calculateTotalCost = () => {
+    const total = materials.reduce((acc, curr) => {
+      // Lookup price dynamically in pricing dictionary if found, otherwise use item price
+      const unitPrice = PRICING_DICTIONARY[curr.name] !== undefined ? PRICING_DICTIONARY[curr.name] : (curr.price || 0);
+      return acc + unitPrice;
+    }, 0);
+    setTotalCost(total);
+  };
+
+  // Handle roofType changes and update materials list dynamically
+  useEffect(() => {
+    setMaterials((prev) => {
+      // Filter out any existing roof items
+      const filtered = prev.filter(
+        (m) => m.name !== 'Standard Shingle Roof' && m.name !== 'Premium Clay Tile Roof'
+      );
+
+      if (modelState.roofType === 'premium') {
+        return [
+          ...filtered,
+          {
+            id: 99,
+            name: 'Premium Clay Tile Roof',
+            price: PRICING_DICTIONARY['Premium Clay Tile Roof'],
+            quantity: 1,
+            unit: 'lot',
+          },
+        ];
+      } else {
+        return [
+          ...filtered,
+          {
+            id: 99,
+            name: 'Standard Shingle Roof',
+            price: PRICING_DICTIONARY['Standard Shingle Roof'],
+            quantity: 1,
+            unit: 'lot',
+          },
+        ];
+      }
+    });
+  }, [modelState.roofType]);
+
+  // Recalculate total cost whenever materials or modelState change
+  useEffect(() => {
+    calculateTotalCost();
+  }, [materials, modelState]);
+
   const addMaterial = (newMaterial) => {
     setMaterials((prev) => [...prev, { ...newMaterial, id: Date.now() }]);
   };
@@ -85,8 +141,6 @@ export function ProjectProvider({ children }) {
       return updated;
     });
   };
-
-
 
   return (
     <ProjectContext.Provider
