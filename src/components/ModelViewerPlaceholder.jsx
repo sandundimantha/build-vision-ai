@@ -1,7 +1,30 @@
-import React from 'react';
-import { Canvas } from '@react-three/fiber';
+import React, { useRef, useMemo } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { Color } from 'three';
 import { useProject } from '../context/ProjectContext';
+
+// Animated house walls component with smooth color interpolation (lerping)
+function AnimatedHouseWall({ color }) {
+  const materialRef = useRef();
+  
+  // Cache the ThreeJS Color object to avoid garbage collection overhead
+  const targetColor = useMemo(() => new Color(color || '#cbd5e1'), [color]);
+
+  useFrame(() => {
+    if (materialRef.current) {
+      // Smoothly interpolate the current material color towards target color
+      materialRef.current.color.lerp(targetColor, 0.08); // 0.08 transition speed
+    }
+  });
+
+  return (
+    <mesh position={[0, 0, 0]}>
+      <boxGeometry args={[2, 1.5, 2]} />
+      <meshStandardMaterial ref={materialRef} roughness={0.4} />
+    </mesh>
+  );
+}
 
 export default function ModelViewerPlaceholder({
   controls,
@@ -35,11 +58,8 @@ export default function ModelViewerPlaceholder({
             </mesh>
           )}
           
-          {/* Main House Wall Box */}
-          <mesh position={[0, 0, 0]}>
-            <boxGeometry args={[2, 1.5, 2]} />
-            <meshStandardMaterial color={modelState.wallColor || '#cbd5e1'} roughness={0.4} />
-          </mesh>
+          {/* Main House Wall Box with smooth color animation */}
+          <AnimatedHouseWall color={modelState.wallColor} />
 
           {/* Ground Grid Helper */}
           <gridHelper args={[20, 20, '#1E3A8A', '#cbd5e1']} position={[0, -0.75, 0]} />
