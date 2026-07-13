@@ -86,7 +86,8 @@ export default function MainWorkspace() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans select-none overflow-hidden relative">
+    <div className="h-screen flex flex-col bg-slate-50 overflow-hidden relative">
+
       {/* Header */}
       <Header
         onSavePlan={handleSavePlan}
