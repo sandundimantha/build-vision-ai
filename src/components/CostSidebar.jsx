@@ -2,7 +2,7 @@ import React from 'react';
 import { useProject } from '../context/ProjectContext';
 
 export default function CostSidebar() {
-  const { materials, totalCost, budgetLimit, udaAlert } = useProject();
+  const { materials, totalCost, budgetLimit, warnings } = useProject();
   const budgetStatus = totalCost <= budgetLimit ? 'Within Budget' : 'Over Budget';
 
   // Format currency helper
@@ -12,7 +12,6 @@ export default function CostSidebar() {
       currency: 'USD',
     }).format(value);
   };
-
 
   return (
     <aside className="w-1/4 min-w-[280px] bg-white border-r border-gray-200 p-6 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">
@@ -62,19 +61,24 @@ export default function CostSidebar() {
       </div>
 
       {/* Warning Box at bottom - Coral Red (bg-red-50, border-red-500) */}
-      {udaAlert && (
-        <div className="mt-6 p-4 bg-red-50 border border-red-500 rounded-xl flex items-start space-x-3">
-          <svg className="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <div className="flex-1">
-            <h4 className="text-xs font-bold text-red-700 uppercase tracking-wider">UDA Alert</h4>
-            <p className="text-xs text-red-600 mt-1 font-medium leading-relaxed">
-              {udaAlert.message}
-            </p>
+      {warnings && warnings.length > 0 && (
+        <div className="mt-6 p-4 bg-red-50 border border-red-500 rounded-xl space-y-3 shrink-0">
+          <div className="flex items-center space-x-2">
+            <svg className="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <h4 className="text-xs font-bold text-red-700 uppercase tracking-wider">UDA Alerts</h4>
+          </div>
+          <div className="space-y-1.5">
+            {warnings.map((warn) => (
+              <p key={warn.id} className="text-[10px] text-red-600 font-semibold leading-relaxed border-l-2 border-red-300 pl-2">
+                {warn.message}
+              </p>
+            ))}
           </div>
         </div>
       )}
     </aside>
   );
 }
+

@@ -44,9 +44,7 @@ export function ProjectProvider({ children }) {
 
   const [budgetLimit, setBudgetLimit] = useState(100000); // $100,000 budget limit
   
-  const [udaAlert, setUdaAlert] = useState({
-    message: 'Seismic coefficient threshold exceeded in zone 4. Structural integrity requires increasing reinforcement steel ratio.'
-  });
+  const [warnings, setWarnings] = useState([]);
 
   // --- Actions ---
   const calculateTotalCost = () => {
@@ -57,6 +55,39 @@ export function ProjectProvider({ children }) {
     }, 0);
     setTotalCost(total);
   };
+
+  const validateCompliance = (state) => {
+    const alerts = [];
+    
+    // Warning rules for UDA Compliance checks
+    if (state.wallColor === '#EF4444' || state.wallColor === 'red') {
+      alerts.push({
+        id: 'uda-wall-color',
+        message: 'Compliance Warning: High-intensity red wall coatings violate local neighborhood aesthetic guidelines in zone 4.',
+      });
+    }
+
+    if (state.roofType === 'premium') {
+      alerts.push({
+        id: 'uda-roof-weight',
+        message: 'Structural Alert: Premium clay tiles exceed standard truss load limits. Secondary roof reinforcement required.',
+      });
+    }
+
+    if (state.topView) {
+      alerts.push({
+        id: 'uda-camera-mode',
+        message: 'Inspection Mode: Orthographic top view active. Perimeter setbacks cannot be fully validated in 2D projection.',
+      });
+    }
+
+    setWarnings(alerts);
+  };
+
+  // Run compliance validations whenever modelState changes
+  useEffect(() => {
+    validateCompliance(modelState);
+  }, [modelState]);
 
   // Handle roofType changes and update materials list dynamically
   useEffect(() => {
@@ -150,7 +181,7 @@ export function ProjectProvider({ children }) {
         totalCost,
         modelState,
         budgetLimit,
-        udaAlert,
+        warnings,
         setChatHistory,
         setMaterials,
         setTotalCost,
@@ -159,7 +190,7 @@ export function ProjectProvider({ children }) {
         addMaterial,
         removeMaterial,
         addChatMessage,
-        setUdaAlert,
+        validateCompliance,
       }}
     >
       {children}
