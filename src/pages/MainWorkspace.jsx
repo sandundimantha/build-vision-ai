@@ -3,21 +3,19 @@ import Header from '../components/Header';
 import CostSidebar from '../components/CostSidebar';
 import ModelViewerPlaceholder from '../components/ModelViewerPlaceholder';
 import AIChatbot from '../components/AIChatbot';
+import { useProject } from '../context/ProjectContext';
 
 export default function MainWorkspace() {
-  // --- Dynamic Mock Data (Variables & State) ---
-  const [materials, setMaterials] = useState([
-    { id: 1, name: 'Structural Steel Column (W10x33)', price: 12450.00, quantity: 12, unit: 'pcs' },
-    { id: 2, name: 'Reinforced Concrete (Grade C30/37)', price: 8900.50, quantity: 75, unit: 'm³' },
-    { id: 3, name: 'Double-Glazed Curtain Wall', price: 18600.00, quantity: 120, unit: 'm²' },
-    { id: 4, name: 'Timber Ceiling Panels', price: 4200.00, quantity: 45, unit: 'm²' },
-    { id: 5, name: 'Insulation Foam Boards', price: 1950.25, quantity: 80, unit: 'pcs' },
-  ]);
+  // --- Global State consumed from ProjectContext ---
+  const {
+    materials,
+    totalCost,
+    udaAlert,
+    messages,
+    addChatMessage,
+  } = useProject();
 
-  const [udaAlert, setUdaAlert] = useState({
-    message: 'Seismic coefficient threshold exceeded in zone 4. Structural integrity requires increasing reinforcement steel ratio.'
-  });
-
+  // --- Local states for viewport controls & UI feedbacks ---
   const [floatingControls] = useState([
     {
       id: 'topView',
@@ -42,12 +40,6 @@ export default function MainWorkspace() {
     arMode: false,
   });
 
-  const [messages, setMessages] = useState([
-    { id: 1, sender: 'ai', text: 'Hello! I am your AI Build Architect assistant. I can help analyze costs, design structural alterations, or simulate site options. What are we planning today?', timestamp: '07:00 PM' },
-    { id: 2, sender: 'user', text: "Let's check the current layout's live cost.", timestamp: '07:01 PM' },
-    { id: 3, sender: 'ai', text: 'Updated! Live cost estimation is active. Current projection is $46,100.75. Note that seismic reinforcement regulations are flagged.', timestamp: '07:02 PM' }
-  ]);
-
   const [inputText, setInputText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [toast, setToast] = useState(null);
@@ -61,25 +53,7 @@ export default function MainWorkspace() {
   };
 
   const handleSendMessage = (text) => {
-    const userMsg = {
-      id: Date.now(),
-      sender: 'user',
-      text: text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-
-    // Simple auto response simulator
-    setTimeout(() => {
-      const aiResponse = {
-        id: Date.now() + 1,
-        sender: 'ai',
-        text: `Processing: "${text}". I am recalculating parameters. Let me know if you want to alter materials or update layout constraints.`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, aiResponse]);
-    }, 1000);
+    addChatMessage(text, 'user');
   };
 
   const handleMicClick = () => {
@@ -88,7 +62,6 @@ export default function MainWorkspace() {
       showToast('Listening for voice commands...', 'info');
     } else {
       showToast('Voice processing completed', 'success');
-      // Simulate input voice text
       setInputText('Optimize steel components for seismic activity');
     }
   };
@@ -105,16 +78,12 @@ export default function MainWorkspace() {
     showToast('Redo action triggered', 'info');
   };
 
-  // Helper to show modern toasts
   const showToast = (message, type) => {
     setToast({ message, type });
     setTimeout(() => {
       setToast(null);
     }, 3000);
   };
-
-  // Total cost calculation dynamically
-  const totalCost = materials.reduce((acc, curr) => acc + curr.price, 0);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans select-none overflow-hidden relative">
@@ -180,3 +149,4 @@ export default function MainWorkspace() {
     </div>
   );
 }
+
