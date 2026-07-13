@@ -1,72 +1,81 @@
-const GEMINI_API_KEY = ""; // User to populate this key later
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+const apiKey = import.meta.env.VITE_GEMINI_API_KEY || "";
+const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
 /**
- * Call the Gemini API to generate an intelligent response for the architecture assistant
- * @param {string} userMessage The text message from the user
- * @param {Array} history Chat history array of message objects
- * @returns {Promise<string>} AI assistant response text
+ * Processes user commands using Gemini API, forcing a structured JSON output
+ * @param {string} userText Message input from the user
+ * @returns {Promise<Object>} JSON response matching { reply, mutation }
  */
-export async function generateResponse(userMessage, history) {
-  if (!GEMINI_API_KEY) {
-    // Return a smart fallback mock simulation if API key is not yet configured
+export async function processUserCommand(userText) {
+  if (!genAI) {
+    // Robust mock fallback for preview/development when API key is missing
     return new Promise((resolve) => {
       setTimeout(() => {
-        const msgLower = userMessage.toLowerCase();
-        if (msgLower.includes("cost") || msgLower.includes("price") || msgLower.includes("budget")) {
-          resolve("Analyzing current bill of quantities. The reinforcement concrete ratio occupies 45% of the current active budget.");
-        } else if (msgLower.includes("roof") || msgLower.includes("hide")) {
-          resolve("I have processed your command to alter the viewport. Toggling roof component visibility on the 3D model.");
-        } else if (msgLower.includes("steel") || msgLower.includes("seismic")) {
-          resolve("For high seismic zones, I recommend upgrading structural steel column specifications to Grade 50 (W10x49).");
-        } else {
-          resolve(`I received: "${userMessage}". Let me know if you would like me to audit materials list compliance or suggest structural changes.`);
+        const text = userText.toLowerCase();
+        let color = null;
+        let reply = `I received: "${userText}". Configure VITE_GEMINI_API_KEY to test real-time AI controls.`;
+
+        if (text.includes("blue")) {
+          color = "#1E3A8A";
+          reply = "Sure! I have updated the wall color to Royal Blue. / මම බිත්ති වල පාට රාජකීය නිල් පැහැයට වෙනස් කළා.";
+        } else if (text.includes("green")) {
+          color = "#10B981";
+          reply = "Wall color updated to Emerald Green successfully. / බිත්ති වල පාට එමරල්ඩ් කොළ පැහැයට වෙනස් කරන ලදී.";
+        } else if (text.includes("red")) {
+          color = "#EF4444";
+          reply = "Setting the house wall color to Coral Red. / බිත්ති වල පාට කොරල් රතු පැහැයට වෙනස් කරන ලදී.";
+        } else if (text.includes("grey") || text.includes("gray")) {
+          color = "#cbd5e1";
+          reply = "Walls have been set to slate grey. / බිත්ති ස්ලේට් අළු පැහැයට සකසා ඇත.";
+        } else if (text.includes("yellow")) {
+          color = "#F59E0B";
+          reply = "Brightening the layout with warm yellow walls. / බිත්ති උණුසුම් කහ පැහැයට සකසන ලදී.";
         }
-      }, 1000);
+
+        resolve({
+          reply,
+          mutation: color ? { target: "wall", color } : null
+        });
+      }, 800);
     });
   }
 
   try {
-    // Format conversation history for Gemini API content structure
-    const contents = history.map((msg) => ({
-      role: msg.sender === "user" ? "user" : "model",
-      parts: [{ text: msg.text }],
-    }));
-
-    // Append current message
-    contents.push({
-      role: "user",
-      parts: [{ text: userMessage }],
+    const model = genAI.getGenerativeModel({
+      model: "gemini-1.5-flash",
+      generationConfig: {
+        responseMimeType: "application/json",
+      },
+      systemInstruction: `You are an AI Architect Assistant. Your job is to parse the user's request and return a single valid JSON object.
+Do NOT include any markdown code blocks (like \`\`\`json) or extra text. Return ONLY the JSON object.
+If the user wants to change the wall color, identify the color they want and format the JSON.
+The JSON format MUST be exactly:
+{
+  "reply": "A friendly message in Sinhala/English describing what was done or answering the user's question",
+  "mutation": {
+    "target": "wall",
+    "color": "#hexcode"
+  }
+}
+If the user's message is not a color change request, set the mutation field to null.`,
     });
 
-    // API fetch request
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents,
-          systemInstruction: {
-            parts: [
-              {
-                text: "You are AI Build Architect assistant, a professional CAD and structural engineer assistant. Keep responses brief, technical, and helpful. Guide users on materials, compliance regulations, and cost estimations.",
-              },
-            ],
-          },
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Gemini API Error: Status ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received from Gemini.";
+    const result = await model.generateContent(userText);
+    const responseText = result.response.text();
+    return JSON.parse(responseText.trim());
   } catch (error) {
-    console.error("Error calling Gemini API:", error);
-    return `Error matching API connection: ${error.message}. Configuration is correct, verify network availability.`;
+    console.error("Error processing user command with Gemini API:", error);
+    return {
+      reply: `Error matching API connection: ${error.message}`,
+      mutation: null
+    };
   }
+}
+
+// Keep generateResponse for backward compatibility / fallback reference
+export async function generateResponse(userMessage) {
+  const result = await processUserCommand(userMessage);
+  return result.reply;
 }

@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { generateResponse } from '../utils/geminiApi';
+import { processUserCommand } from '../utils/geminiApi';
 
 const ProjectContext = createContext();
 
@@ -61,14 +61,22 @@ export function ProjectProvider({ children }) {
       const updated = [...prev, newMsg];
       
       if (sender === 'user') {
-        generateResponse(text, updated).then((aiText) => {
+        processUserCommand(text).then((res) => {
           const aiMsg = {
             id: Date.now() + 1,
             sender: 'ai',
-            text: aiText,
+            text: res.reply,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           };
           setChatHistory((current) => [...current, aiMsg]);
+
+          // Handle color mutation triggers on wall from Gemini model response
+          if (res.mutation && res.mutation.target === 'wall' && res.mutation.color) {
+            setModelState((prevModel) => ({
+              ...prevModel,
+              wallColor: res.mutation.color,
+            }));
+          }
         }).catch((err) => {
           console.error("API error response simulation fallback", err);
         });
@@ -77,6 +85,7 @@ export function ProjectProvider({ children }) {
       return updated;
     });
   };
+
 
 
   return (
