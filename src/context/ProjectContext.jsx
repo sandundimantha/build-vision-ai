@@ -1,10 +1,10 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { processUserCommand } from '../utils/geminiApi';
+import { supabase } from '../utils/supabaseClient';
 
 const ProjectContext = createContext();
 
-// Pricing Dictionary for dynamic cost calculation
-const PRICING_DICTIONARY = {
+const FALLBACK_PRICING = {
   'Structural Steel Column (W10x33)': 12450.00,
   'Reinforced Concrete (Grade C30/37)': 8900.50,
   'Double-Glazed Curtain Wall': 18600.00,
@@ -33,6 +33,7 @@ export function ProjectProvider({ children }) {
   ]);
 
   const [totalCost, setTotalCost] = useState(0);
+  const [pricingDict, setPricingDict] = useState(FALLBACK_PRICING);
 
   const [modelState, setModelState] = useState({
     wallColor: '#cbd5e1',
@@ -43,14 +44,34 @@ export function ProjectProvider({ children }) {
   });
 
   const [budgetLimit, setBudgetLimit] = useState(100000); // $100,000 budget limit
-  
   const [warnings, setWarnings] = useState([]);
+
+  // Fetch dynamic pricing from Supabase table 'material_prices'
+  useEffect(() => {
+    const fetchPricing = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('material_prices')
+          .select('name, price');
+        
+        if (!error && data && data.length > 0) {
+          const dict = { ...FALLBACK_PRICING };
+          data.forEach((item) => {
+            dict[item.name] = Number(item.price);
+          });
+          setPricingDict(dict);
+        }
+      } catch (err) {
+        console.warn("Failed fetching from Supabase database table material_prices, falling back to static config.", err);
+      }
+    };
+    fetchPricing();
+  }, []);
 
   // --- Actions ---
   const calculateTotalCost = () => {
     const total = materials.reduce((acc, curr) => {
-      // Lookup price dynamically in pricing dictionary if found, otherwise use item price
-      const unitPrice = PRICING_DICTIONARY[curr.name] !== undefined ? PRICING_DICTIONARY[curr.name] : (curr.price || 0);
+      const unitPrice = pricingDict[curr.name] !== undefined ? pricingDict[curr.name] : (curr.price || 0);
       return acc + unitPrice;
     }, 0);
     setTotalCost(total);
@@ -92,41 +113,28 @@ export function ProjectProvider({ children }) {
   // Handle roofType changes and update materials list dynamically
   useEffect(() => {
     setMaterials((prev) => {
-      // Filter out any existing roof items
       const filtered = prev.filter(
         (m) => m.name !== 'Standard Shingle Roof' && m.name !== 'Premium Clay Tile Roof'
       );
 
-      if (modelState.roofType === 'premium') {
-        return [
-          ...filtered,
-          {
-            id: 99,
-            name: 'Premium Clay Tile Roof',
-            price: PRICING_DICTIONARY['Premium Clay Tile Roof'],
-            quantity: 1,
-            unit: 'lot',
-          },
-        ];
-      } else {
-        return [
-          ...filtered,
-          {
-            id: 99,
-            name: 'Standard Shingle Roof',
-            price: PRICING_DICTIONARY['Standard Shingle Roof'],
-            quantity: 1,
-            unit: 'lot',
-          },
-        ];
-      }
+      const roofName = modelState.roofType === 'premium' ? 'Premium Clay Tile Roof' : 'Standard Shingle Roof';
+      return [
+        ...filtered,
+        {
+          id: 99,
+          name: roofName,
+          price: pricingDict[roofName] || FALLBACK_PRICING[roofName],
+          quantity: 1,
+          unit: 'lot',
+        },
+      ];
     });
-  }, [modelState.roofType]);
+  }, [modelState.roofType, pricingDict]);
 
-  // Recalculate total cost whenever materials or modelState change
+  // Recalculate total cost whenever materials, modelState or pricingDict change
   useEffect(() => {
     calculateTotalCost();
-  }, [materials, modelState]);
+  }, [materials, modelState, pricingDict]);
 
   const addMaterial = (newMaterial) => {
     setMaterials((prev) => [...prev, { ...newMaterial, id: Date.now() }]);
@@ -134,6 +142,25 @@ export function ProjectProvider({ children }) {
 
   const removeMaterial = (id) => {
     setMaterials((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const savePlanToSupabase = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id || 'mock-user-id';
+
+    const { error } = await supabase
+      .from('saved_plans')
+      .insert({
+        user_id: userId,
+        model_state: modelState,
+        total_cost: totalCost,
+        chat_history: chatHistory,
+      });
+
+    if (error) {
+      console.error("Error inserting plan into Supabase database saved_plans table", error);
+      throw error;
+    }
   };
 
   const addChatMessage = (text, sender = 'user') => {
@@ -190,7 +217,7 @@ export function ProjectProvider({ children }) {
         addMaterial,
         removeMaterial,
         addChatMessage,
-        validateCompliance,
+        savePlanToSupabase,
       }}
     >
       {children}

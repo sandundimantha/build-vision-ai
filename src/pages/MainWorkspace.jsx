@@ -11,6 +11,7 @@ export default function MainWorkspace() {
     chatHistory,
     addChatMessage,
     setModelState,
+    savePlanToSupabase,
   } = useProject();
 
   // --- Local states for viewport controls & UI feedbacks ---
@@ -57,7 +58,6 @@ export default function MainWorkspace() {
     }
   };
 
-
   const handleMicClick = () => {
     setIsRecording((prev) => !prev);
     if (!isRecording) {
@@ -68,9 +68,15 @@ export default function MainWorkspace() {
     }
   };
 
-  const handleSavePlan = () => {
-    showToast('Plan saved successfully!', 'success');
+  const handleSavePlan = async () => {
+    try {
+      await savePlanToSupabase();
+      showToast('Plan saved successfully to database!', 'success');
+    } catch (err) {
+      showToast('Failed to save plan: database connection issue.', 'error');
+    }
   };
+
 
   const handleUndo = () => {
     showToast('Undo action triggered', 'info');
