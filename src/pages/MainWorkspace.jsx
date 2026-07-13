@@ -119,7 +119,7 @@ export default function MainWorkspace() {
 
         {/* AI Chatbot Sidebar (Right - w-80) */}
         <AIChatbot
-          messages={messages}
+          chatHistory={messages}
           inputText={inputText}
           setInputText={setInputText}
           onSendMessage={handleSendMessage}

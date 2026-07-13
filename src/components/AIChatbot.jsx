@@ -1,7 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 
 export default function AIChatbot({
-  messages,
+  chatHistory,
   inputText,
   setInputText,
   onSendMessage,
@@ -13,7 +13,7 @@ export default function AIChatbot({
   // Auto scroll to bottom
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [chatHistory]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -24,9 +24,9 @@ export default function AIChatbot({
   };
 
   return (
-    <aside className="w-80 min-w-[320px] bg-[#FAF9F6] border-l border-gray-200 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">
+    <aside className="w-80 min-w-[320px] bg-white border-l border-gray-200 flex flex-col justify-between h-[calc(100vh-73px)] shadow-sm">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between">
+      <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between z-10">
         <div className="flex items-center space-x-2.5">
           <div className="relative">
             <div className="w-8 h-8 rounded-full bg-[#1E3A8A] flex items-center justify-center text-white">
@@ -37,15 +37,18 @@ export default function AIChatbot({
             <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-gray-800">Architect Assistant</h2>
-            <p className="text-[10px] text-gray-400 font-medium">Ready to assist</p>
+            <h2 className="text-sm font-bold text-gray-800">AI Architect Assistant</h2>
+            <div className="flex items-center space-x-1 mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">Online</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-4">
-        {messages.map((msg) => {
+      {/* Messages / Scrollable middle area */}
+      <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50">
+        {chatHistory.map((msg) => {
           const isAI = msg.sender === 'ai';
           return (
             <div
@@ -56,7 +59,7 @@ export default function AIChatbot({
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-sm ${
                   isAI
-                    ? 'bg-white text-gray-800 border border-gray-100 rounded-tl-none'
+                    ? 'bg-gray-100 text-gray-800 border border-gray-200 rounded-tl-none'
                     : 'bg-[#1E3A8A] text-white rounded-tr-none'
                 }`}
               >
@@ -72,7 +75,7 @@ export default function AIChatbot({
         <div ref={chatEndRef} />
       </div>
 
-      {/* Input Form */}
+      {/* Input Form Area with focus rings */}
       <div className="p-4 bg-white border-t border-gray-200">
         <form onSubmit={handleSubmit} className="flex items-center space-x-2">
           {/* Text Input */}
@@ -81,27 +84,25 @@ export default function AIChatbot({
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Ask AI Architect..."
-            className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E3A8A] focus:bg-white transition-all duration-200"
+            className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/35 focus:border-[#1E3A8A] focus:bg-white transition-all duration-200"
           />
 
-          {/* Voice Command Mic Button */}
+          {/* Voice Command Mic Button - Circular, glowing Coral Red */}
           <button
             type="button"
             onClick={onMicClick}
-            className={`p-2.5 rounded-xl cursor-pointer transition-all duration-200 shadow-md flex items-center justify-center shrink-0 ${
+            className={`w-9 h-9 rounded-full cursor-pointer transition-all duration-200 shadow-lg shadow-red-500/10 flex items-center justify-center shrink-0 ${
               isRecording
-                ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
-                : 'bg-[#F87171] hover:bg-[#EF4444] text-white hover:shadow-[#EF4444]/20'
+                ? 'bg-red-700 text-white animate-pulse ring-4 ring-red-200'
+                : 'bg-[#EF4444] hover:bg-red-600 text-white hover:shadow-red-500/25 active:scale-90'
             }`}
             title={isRecording ? 'Listening...' : 'Voice Command'}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {isRecording ? (
-                // Stop/Recording icon
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H10a1 1 0 01-1-1v-4z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H10a1 1 0 01-1-1v-4z" />
               ) : (
-                // Microphone icon
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
               )}
             </svg>
           </button>
@@ -109,10 +110,10 @@ export default function AIChatbot({
           {/* Send Button */}
           <button
             type="submit"
-            className="p-2.5 bg-[#1E3A8A] hover:bg-[#172E6B] text-white rounded-xl cursor-pointer transition-all duration-200 shadow-md shrink-0"
+            className="p-2.5 bg-[#1E3A8A] hover:bg-[#172E6B] text-white rounded-xl cursor-pointer transition-all duration-200 shadow-md shrink-0 active:scale-95"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
           </button>
         </form>
